@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIVEL-PE | Centro de Comando Epidemiológico</title>
+    
+    <!-- Mapbox GL para mapas interactivos -->
+    <link href='https://cdnjs.cloudflare.com/ajax/libs/mapbox-gl/2.15.0/mapbox-gl.css' rel='stylesheet' />
+    
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+    
+    <!-- Mapbox GL JS -->
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/mapbox-gl/2.15.0/mapbox-gl.js'></script>
+    
+    <!-- Anime.js para animaciones fluidas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #00D9FF;
+            --secondary: #FF6B6B;
+            --success: #4ECB71;
+            --warning: #FFD93D;
+            --danger: #FF4757;
+            --dark: #0A0E27;
+            --dark-secondary: #1A1F3A;
+            --dark-tertiary: #2A3050;
+            --text-primary: #E4E6F1;
+            --text-secondary: #9CA3AF;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #00D9FF 0%, #0080FF 100%);
+            --gradient-danger: linear-gradient(135deg, #FF4757 0%, #FF6B6B 100%);
+            --gradient-success: linear-gradient(135deg, #4ECB71 0%, #2ECC71 100%);
+            --shadow-glow: 0 0 30px rgba(0, 217, 255, 0.3);
+            --animation-speed: 0.3s;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            background: var(--dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 217, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(102, 126, 234, 0.05) 0%, transparent 50%);
+            animation: backgroundPulse 20s ease-in-out infinite;
+            z-index: -1;
+        }
+        
+        @keyframes backgroundPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Navigation Header */
+        .nav-header {
+            background: rgba(26, 31, 58, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: logoGlow 3s ease-in-out infinite;
+        }
+        
+        @keyframes logoGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: rotateLogo 10s linear infinite;
+        }
+        
+        @keyframes rotateLogo {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .nav-item {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all var(--animation-speed);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--gradient-2);
+            opacity: 0.1;
+            transition: all var(--animation-speed);
+        }
+        
+        .nav-item:hover::before {
+            left: 0;
+        }
+        
+        .nav-item:hover {
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+            background: rgba(0, 217, 255, 0.1);
+        }
+        
+        /* Alert Badge */
+        .alert-badge {
+            background: var(--gradient-danger);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: pulse 2s infinite;
+            cursor: pointer;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 71, 87, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+        
+        .alert-icon {
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0; }
+        }
+        
+        /* Main Container */
+        .main-container {
+            max-width: 1800px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        /* Stats Overview */
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--dark-secondary) 0%, var(--dark-tertiary) 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 217, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all var(--animation-speed);
+            cursor: pointer;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--gradient-2);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform var(--animation-speed);
+        }
+        
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-glow);
+        }
+        
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-title {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stat-change {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .stat-change.positive {
+            color: var(--success);
+        }
+        
+        .stat-change.negative {
+            color: var(--danger);
+        }
+        
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: rgba(26, 31, 58, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 217, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .card-action {
+            width: 32px;
+            height: 32px;
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--animation-speed);
+        }
+        
+        .card-action:hover {
+            background: rgba(0, 217, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        /* Map Container */
+        .map-container {
+            grid-column: span 8;
+            height: 500px;
+        }
+        
+        #map {
+            width: 100%;
+            height: 450px;
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        .map-overlay {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(26, 31, 58, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-radius: 12px;
+            z-index: 1;
+            min-width: 200px;
+        }
+        
+        .map-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        
+        /* Predictions Panel */
+        .predictions-panel {
+            grid-column: span 4;
+        }
+        
+        .prediction-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 3px solid;
+            transition: all var(--animation-speed);
+            cursor: pointer;
+        }
+        
+        .prediction-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        .prediction-item.high {
+            border-color: var(--danger);
+        }
+        
+        .prediction-item.medium {
+            border-color: var(--warning);
+        }
+        
+        .prediction-item.low {
+            border-color: var(--success);
+        }
+        
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .prediction-disease {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .prediction-confidence {
+            background: rgba(0, 217, 255, 0.2);
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: var(--primary);
+        }
+        
+        .prediction-location {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .prediction-timeline {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--warning);
+        }
+        
+        /* Charts Container */
+        .charts-row {
+            grid-column: span 12;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .chart-container {
+            background: rgba(26, 31, 58, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 217, 255, 0.1);
+        }
+        
+        /* Real-time Alerts */
+        .alerts-panel {
+            grid-column: span 12;
+        }
+        
+        .alerts-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        
+        .alert-item {
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.1) 0%, rgba(255, 107, 107, 0.1) 100%);
+            border-radius: 12px;
+            padding: 1rem;
+            border-left: 3px solid var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .alert-icon-container {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 71, 87, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: alertPulse 2s infinite;
+        }
+        
+        @keyframes alertPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .alert-content {
+            flex: 1;
+        }
+        
+        .alert-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+        
+        .alert-description {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .alert-time {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+        
+        /* Correlation Matrix */
+        .correlation-matrix {
+            grid-column: span 6;
+        }
+        
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 2px;
+            margin-top: 1rem;
+        }
+        
+        .matrix-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: white;
+            cursor: pointer;
+            transition: all var(--animation-speed);
+        }
+        
+        .matrix-cell:hover {
+            transform: scale(1.2);
+            z-index: 10;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* ML Model Performance */
+        .model-performance {
+            grid-column: span 6;
+        }
+        
+        .performance-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .metric-card {
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .metric-bar {
+            height: 4px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .metric-fill {
+            height: 100%;
+            background: var(--gradient-2);
+            border-radius: 2px;
+            transition: width 1s ease-out;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.3);
+            transition: all var(--animation-speed);
+            z-index: 1000;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.5);
+        }
+        
+        .fab-icon {
+            font-size: 1.5rem;
+            color: white;
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--dark-secondary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--gradient-2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .map-container {
+                grid-column: span 12;
+            }
+            
+            .predictions-panel {
+                grid-column: span 12;
+            }
+            
+            .correlation-matrix,
+            .model-performance {
+                grid-column: span 12;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+            }
+            
+            .stats-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <nav class="nav-header">
+        <div class="nav-container">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                    </svg>
+                </div>
+                SIVEL-PE
+            </div>
+            
+            <div class="nav-menu">
+                <a href="#" class="nav-item active">Dashboard</a>
+                <a href="#" class="nav-item">Vigilancia</a>
+                <a href="#" class="nav-item">Laboratorio</a>
+                <a href="#" class="nav-item">Predicciones</a>
+                <a href="#" class="nav-item">Reportes</a>
+                <a href="#" class="nav-item">Configuración</a>
+            </div>
+            
+            <div class="alert-badge">
+                <div class="alert-icon"></div>
+                <span>3 Alertas Activas</span>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Stats Overview -->
+        <div class="stats-overview">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Casos Activos</span>
+                    <div class="stat-icon">📊</div>
+                </div>
+                <div class="stat-value">2,847</div>
+                <div class="stat-change positive">
+                    <span>↑</span>
+                    <span>12% vs semana anterior</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Muestras Procesadas</span>
+                    <div class="stat-icon">🧪</div>
+                </div>
+                <div class="stat-value">8,432</div>
+                <div class="stat-change positive">
+                    <span>↑</span>
+                    <span>28% incremento</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Riesgo de Brote</span>
+                    <div class="stat-icon">⚠️</div>
+                </div>
+                <div class="stat-value">Alto</div>
+                <div class="stat-change negative">
+                    <span>↑</span>
+                    <span>3 regiones en alerta</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Precisión ML</span>
+                    <div class="stat-icon">🤖</div>
+                </div>
+                <div class="stat-value">94.2%</div>
+                <div class="stat-change positive">
+                    <span>↑</span>
+                    <span>2.1% mejora</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Map Container -->
+            <div class="card map-container">
+                <div class="card-header">
+                    <h2 class="card-title">Mapa de Calor Epidemiológico en Tiempo Real</h2>
+                    <div class="card-actions">
+                        <div class="card-action">🔄</div>
+                        <div class="card-action">⚙️</div>
+                        <div class="card-action">📥</div>
+                    </div>
+                </div>
+                <div id="map">
+                    <!-- Simulación de mapa con canvas -->
+                    <canvas id="heatmapCanvas" style="width: 100%; height: 100%; border-radius: 12px;"></canvas>
+                    <div class="map-overlay">
+                        <div class="map-legend">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #FF4757;"></div>
+                                <span>Alto riesgo (>100 casos)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #FFD93D;"></div>
+                                <span>Medio riesgo (50-100)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #4ECB71;"></div>
+                                <span>Bajo riesgo (<50)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Predictions Panel -->
+            <div class="card predictions-panel">
+                <div class="card-header">
+                    <h2 class="card-title">Predicción de Brotes ML</h2>
+                    <div class="card-actions">
+                        <div class="loading"></div>
+                    </div>
+                </div>
+                
+                <div class="prediction-item high">
+                    <div class="prediction-header">
+                        <span class="prediction-disease">Dengue</span>
+                        <span class="prediction-confidence">92% confianza</span>
+                    </div>
+                    <div class="prediction-location">📍 Lima Este - San Juan de Lurigancho</div>
+                    <div class="prediction-timeline">
+                        <span>⏰</span>
+                        <span>Brote esperado en 5-7 días</span>
+                    </div>
+                </div>
+                
+                <div class="prediction-item medium">
+                    <div class="prediction-header">
+                        <span class="prediction-disease">COVID-19</span>
+                        <span class="prediction-confidence">78% confianza</span>
+                    </div>
+                    <div class="prediction-location">📍 Cusco - Centro Histórico</div>
+                    <div class="prediction-timeline">
+                        <span>⏰</span>
+                        <span>Incremento en 10 días</span>
+                    </div>
+                </div>
+                
+                <div class="prediction-item low">
+                    <div class="prediction-header">
+                        <span class="prediction-disease">Influenza H1N1</span>
+                        <span class="prediction-confidence">65% confianza</span>
+                    </div>
+                    <div class="prediction-location">📍 Arequipa - Cayma</div>
+                    <div class="prediction-timeline">
+                        <span>⏰</span>
+                        <span>Vigilancia preventiva</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <!-- Epidemic Curve -->
+                <div class="chart-container">
+                    <div class="card-header">
+                        <h2 class="card-title">Curva Epidémica Predictiva</h2>
+                    </div>
+                    <canvas id="epidemicCurve"></canvas>
+                </div>
+                
+                <!-- Lab Results Distribution -->
+                <div class="chart-container">
+                    <div class="card-header">
+                        <h2 class="card-title">Distribución Resultados NetLab</h2>
+                    </div>
+                    <canvas id="labResults"></canvas>
+                </div>
+                
+                <!-- Time Series Forecast -->
+                <div class="chart-container">
+                    <div class="card-header">
+                        <h2 class="card-title">Serie Temporal LSTM - 14 días</h2>
+                    </div>
+                    <canvas id="timeSeries"></canvas>
+                </div>
+            </div>
+            
+            <!-- Correlation Matrix -->
+            <div class="card correlation-matrix">
+                <div class="card-header">
+                    <h2 class="card-title">Correlación Lab-Epidemiología</h2>
+                </div>
+                <div class="matrix-grid" id="correlationMatrix"></div>
+            </div>
+            
+            <!-- ML Model Performance -->
+            <div class="card model-performance">
+                <div class="card-header">
+                    <h2 class="card-title">Rendimiento Modelos ML</h2>
+                </div>
+                <div class="performance-metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">Precisión LSTM</div>
+                        <div class="metric-value">94.2%</div>
+                        <div class="metric-bar">
+                            <div class="metric-fill" style="width: 94.2%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Random Forest</div>
+                        <div class="metric-value">91.8%</div>
+                        <div class="metric-bar">
+                            <div class="metric-fill" style="width: 91.8%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Recall</div>
+                        <div class="metric-value">89.5%</div>
+                        <div class="metric-bar">
+                            <div class="metric-fill" style="width: 89.5%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">F1-Score</div>
+                        <div class="metric-value">92.3%</div>
+                        <div class="metric-bar">
+                            <div class="metric-fill" style="width: 92.3%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Real-time Alerts -->
+            <div class="card alerts-panel">
+                <div class="card-header">
+                    <h2 class="card-title">Alertas en Tiempo Real</h2>
+                </div>
+                <div class="alerts-timeline">
+                    <div class="alert-item">
+                        <div class="alert-icon-container">🚨</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Incremento súbito de casos - Dengue</div>
+                            <div class="alert-description">Detectado patrón anómalo en Lima Norte. 47 casos en últimas 24h.</div>
+                        </div>
+                        <div class="alert-time">Hace 5 min</div>
+                    </div>
+                    <div class="alert-item">
+                        <div class="alert-icon-container">⚠️</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Correlación detectada NetLab-Vigilancia</div>
+                            <div class="alert-description">85% correlación entre muestras positivas y casos reportados en Callao.</div>
+                        </div>
+                        <div class="alert-time">Hace 12 min</div>
+                    </div>
+                    <div class="alert-item">
+                        <div class="alert-icon-container">📊</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Predicción ML actualizada</div>
+                            <div class="alert-description">Nuevo modelo desplegado. Precisión mejorada a 94.2%.</div>
+                        </div>
+                        <div class="alert-time">Hace 1 hora</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Floating Action Button -->
+    <div class="fab">
+        <span class="fab-icon">+</span>
+    </div>
+    
+    <script>
+        // Initialize animations and interactivity
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animate stats on load
+            anime({
+                targets: '.stat-card',
+                translateY: [20, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutQuad'
+            });
+            
+            // Animate dashboard cards
+            anime({
+                targets: '.card',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(150, {start: 300}),
+                duration: 1000,
+                easing: 'easeOutQuad'
+            });
+            
+            // Heat Map Canvas Animation
+            const canvas = document.getElementById('heatmapCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            // Generate random heat points
+            let heatPoints = [];
+            for(let i = 0; i < 15; i++) {
+                heatPoints.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 50 + 20,
+                    intensity: Math.random()
+                });
+            }
+            
+            function drawHeatMap() {
+                ctx.fillStyle = 'rgba(10, 14, 39, 0.9)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                heatPoints.forEach(point => {
+                    const gradient = ctx.createRadialGradient(
+                        point.x, point.y, 0,
+                        point.x, point.y, point.radius
+                    );
+                    
+                    if(point.intensity > 0.7) {
+                        gradient.addColorStop(0, 'rgba(255, 71, 87, 0.8)');
+                        gradient.addColorStop(0.5, 'rgba(255, 71, 87, 0.3)');
+                        gradient.addColorStop(1, 'rgba(255, 71, 87, 0)');
+                    } else if(point.intensity > 0.4) {
+                        gradient.addColorStop(0, 'rgba(255, 217, 61, 0.8)');
+                        gradient.addColorStop(0.5, 'rgba(255, 217, 61, 0.3)');
+                        gradient.addColorStop(1, 'rgba(255, 217, 61, 0)');
+                    } else {
+                        gradient.addColorStop(0, 'rgba(78, 203, 113, 0.8)');
+                        gradient.addColorStop(0.5, 'rgba(78, 203, 113, 0.3)');
+                        gradient.addColorStop(1, 'rgba(78, 203, 113, 0)');
+                    }
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                });
+            }
+            
+            drawHeatMap();
+            
+            // Animate heat points
+            setInterval(() => {
+                heatPoints.forEach(point => {
+                    point.x += (Math.random() - 0.5) * 2;
+                    point.y += (Math.random() - 0.5) * 2;
+                    point.intensity += (Math.random() - 0.5) * 0.1;
+                    point.intensity = Math.max(0, Math.min(1, point.intensity));
+                });
+                drawHeatMap();
+            }, 100);
+            
+            // Initialize Epidemic Curve Chart
+            const epidemicCtx = document.getElementById('epidemicCurve').getContext('2d');
+            new Chart(epidemicCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Sem-4', 'Sem-3', 'Sem-2', 'Sem-1', 'Actual', 'Pred+1', 'Pred+2'],
+                    datasets: [{
+                        label: 'Casos Observados',
+                        data: [320, 380, 450, 520, 580, null, null],
+                        borderColor: '#00D9FF',
+                        backgroundColor: 'rgba(0, 217, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Predicción ML',
+                        data: [null, null, null, null, 580, 640, 690],
+                        borderColor: '#FF6B6B',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#E4E6F1' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: '#9CA3AF' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: '#9CA3AF' }
+                        }
+                    }
+                }
+            });
+            
+            // Initialize Lab Results Chart
+            const labCtx = document.getElementById('labResults').getContext('2d');
+            new Chart(labCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positivos', 'Negativos', 'Pendientes', 'Inconclusos'],
+                    datasets: [{
+                        data: [2840, 4230, 1120, 242],
+                        backgroundColor: [
+                            '#FF4757',
+                            '#4ECB71',
+                            '#FFD93D',
+                            '#667eea'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#E4E6F1' }
+                        }
+                    }
+                }
+            });
+            
+            // Initialize Time Series Chart
+            const timeCtx = document.getElementById('timeSeries').getContext('2d');
+            const timeLabels = [];
+            const actualData = [];
+            const predictedData = [];
+            
+            for(let i = -30; i <= 14; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() + i);
+                timeLabels.push(date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }));
+                
+                if(i <= 0) {
+                    actualData.push(Math.floor(Math.random() * 100) + 400);
+                    predictedData.push(null);
+                } else {
+                    actualData.push(null);
+                    predictedData.push(Math.floor(Math.random() * 100) + 450);
+                }
+            }
+            
+            new Chart(timeCtx, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: [{
+                        label: 'Datos Históricos',
+                        data: actualData,
+                        borderColor: '#00D9FF',
+                        backgroundColor: 'rgba(0, 217, 255, 0.05)',
+                        tension: 0.4
+                    }, {
+                        label: 'Predicción LSTM',
+                        data: predictedData,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.05)',
+                        borderDash: [5, 5],
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#E4E6F1' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: '#9CA3AF' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { 
+                                color: '#9CA3AF',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Generate Correlation Matrix
+            const matrixContainer = document.getElementById('correlationMatrix');
+            const diseases = ['Dengue', 'COVID', 'H1N1', 'Malaria', 'Zika', 'Chik'];
+            
+            for(let i = 0; i < 36; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'matrix-cell';
+                const value = Math.random();
+                const intensity = Math.floor(value * 255);
+                
+                if(value > 0.7) {
+                    cell.style.background = `rgba(255, 71, 87, ${value})`;
+                } else if(value > 0.4) {
+                    cell.style.background = `rgba(255, 217, 61, ${value})`;
+                } else {
+                    cell.style.background = `rgba(78, 203, 113, ${value})`;
+                }
+                
+                cell.textContent = value.toFixed(2);
+                cell.title = `${diseases[Math.floor(i/6)]} vs ${diseases[i%6]}: ${value.toFixed(2)}`;
+                matrixContainer.appendChild(cell);
+            }
+            
+            // Animate metric fills
+            setTimeout(() => {
+                document.querySelectorAll('.metric-fill').forEach(fill => {
+                    anime({
+                        targets: fill,
+                        width: fill.style.width,
+                        duration: 1500,
+                        easing: 'easeOutQuad'
+                    });
+                });
+            }, 1000);
+            
+            // Real-time data simulation
+            setInterval(() => {
+                // Update random stat
+                const statValues = document.querySelectorAll('.stat-value');
+                const randomStat = statValues[Math.floor(Math.random() * statValues.length)];
+                if(randomStat.textContent.match(/^\d/)) {
+                    const currentValue = parseInt(randomStat.textContent.replace(/,/g, ''));
+                    const newValue = currentValue + Math.floor(Math.random() * 10) - 5;
+                    randomStat.textContent = newValue.toLocaleString();
+                    
+                    anime({
+                        targets: randomStat,
+                        scale: [1, 1.2, 1],
+                        duration: 300,
+                        easing: 'easeInOutQuad'
+                    });
+                }
+            }, 5000);
+            
+            // FAB interaction
+            document.querySelector('.fab').addEventListener('click', function() {
+                anime({
+                    targets: '.fab',
+                    scale: [1, 0.8, 1.2, 1],
+                    rotate: '1turn',
+                    duration: 600,
+                    easing: 'easeInOutQuad'
+                });
+            });
+            
+            // Card hover effects
+            document.querySelectorAll('.stat-card, .prediction-item').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        anime({
+            targets: this,
+            scale: 1.05,
+            duration: 300,
+            easing: 'easeOutQuad'
+        });
+    });
+    
+    card.addEventListener('mouseleave', function() {
+        anime({
+            targets: this,
+            scale: 1,
+            duration: 300,
+            easing: 'easeOutQuad'
+        });
+    });
+});
+        });

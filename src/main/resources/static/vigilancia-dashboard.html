@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SIVEL-PE - Vigilancia Epidemiológica Dengue</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .card { border: 1px solid #ddd; padding: 20px; margin: 10px; border-radius: 5px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .caso { background: #f9f9f9; padding: 10px; margin: 5px; border-left: 4px solid #e74c3c; }
+    </style>
+</head>
+<body>
+    <h1>🦟 SIVEL-PE - Vigilancia de Dengue</h1>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>📈 Resumen Epidemiológico</h3>
+            <div id="resumen"></div>
+            <canvas id="casosChart" width="400" height="200"></canvas>
+        </div>
+        
+        <div class="card">
+            <h3>🔍 Casos Confirmados de Dengue</h3>
+            <div id="casosList"></div>
+        </div>
+        
+        <div class="card">
+            <h3>📅 Búsqueda por Fecha</h3>
+            <input type="date" id="fechaDesde" value="2024-01-01">
+            <input type="date" id="fechaHasta" value="2024-01-31">
+            <button onclick="buscarPorFecha()">Buscar</button>
+            <div id="resultadosFecha"></div>
+        </div>
+    </div>
+
+    <script>
+        // Cargar datos al iniciar
+        fetch('/netlab-api/api/vigilancia/resumen')
+            .then(r => r.json())
+            .then(mostrarResumen);
+
+        fetch('/netlab-api/api/vigilancia/dengue/confirmados')
+            .then(r => r.json())
+            .then(mostrarCasos);
+
+        function mostrarResumen(data) {
+            document.getElementById('resumen').innerHTML = `
+                <p><strong>Casos Dengue IgG:</strong> ${data.casosDengueIgG || 0}</p>
+                <p><strong>Casos Dengue NS1:</strong> ${data.casosDengueNS1 || 0}</p>
+                <p><strong>Total Pacientes:</strong> ${data.totalPacientes || 0}</p>
+                <p><strong>Tasa Positividad:</strong> ${(data.tasaPositividad || 0).toFixed(2)}%</p>
+            `;
+            
+            // Gráfico simple
+            new Chart(document.getElementById('casosChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Dengue IgG', 'Dengue NS1'],
+                    datasets: [{
+                        label: 'Casos Confirmados',
+                        data: [data.casosDengueIgG || 0, data.casosDengueNS1 || 0],
+                        backgroundColor: ['#e74c3c', '#f39c12']
+                    }]
+                }
+            });
+        }
+
+        function mostrarCasos(data) {
+            const casosHtml = data.casos ? data.casos.map(caso => 
+                `<div class="caso">
+                    <strong>Paciente ID:</strong> ${caso.resource?.subject?.reference || 'N/A'}<br>
+                    <strong>Prueba:</strong> ${caso.resource?.code?.coding?.[0]?.display || 'N/A'}<br>
+                    <strong>Resultado:</strong> ${caso.resource?.valueString || 'N/A'}
+                </div>`
+            ).join('') : '<p>No hay casos</p>';
+            
+            document.getElementById('casosList').innerHTML = casosHtml;
+        }
+
+        function buscarPorFecha() {
+            const desde = document.getElementById('fechaDesde').value;
+            const hasta = document.getElementById('fechaHasta').value;
+            
+            fetch(`/netlab-api/api/vigilancia/dengue/por-fecha?fechaDesde=${desde}&fechaHasta=${hasta}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('resultadosFecha').innerHTML = `
+                        <p><strong>Casos encontrados:</strong> ${data.totalCasos || 0}</p>
+                        <p><strong>Período:</strong> ${desde} a ${hasta}</p>
+                    `;
+                });
+        }
+    </script>
+</body>
+</html>
